@@ -30,7 +30,7 @@ interface AccountsViewProps {
   onDeleteAccount: (id: string) => Promise<void>;
   onManageProviders?: () => void;
   onManageServices?: () => void;
-  onAddCustomService?: (service: { name: string; color: string; defaultProfiles: number; iconName: string; category: 'streaming' | 'tv_digital' | 'other' }) => Promise<void>;
+  onAddCustomService?: (service: { name: string; color: string; defaultProfiles: number; iconName: string; category: 'streaming' | 'tv_digital' | 'internet' | 'other' }) => Promise<void>;
 }
 
 export const AccountsView: React.FC<AccountsViewProps> = ({
@@ -72,7 +72,7 @@ export const AccountsView: React.FC<AccountsViewProps> = ({
   const [showAddService, setShowAddService] = useState(false);
   const [platformBeforeAddService, setPlatformBeforeAddService] = useState<PlatformType>('Netflix');
   const [newServiceName, setNewServiceName] = useState('');
-  const [newServiceCategory, setNewServiceCategory] = useState<'streaming' | 'tv_digital' | 'other'>('streaming');
+  const [newServiceCategory, setNewServiceCategory] = useState<'streaming' | 'tv_digital' | 'internet' | 'other'>('streaming');
   const [savingService, setSavingService] = useState(false);
   const [serviceSaveError, setServiceSaveError] = useState('');
   const [customProfiles, setCustomProfiles] = useState<{ profileName: string; pin: string }[]>([
@@ -122,11 +122,12 @@ export const AccountsView: React.FC<AccountsViewProps> = ({
   const handlePlatformChange = (plat: PlatformType) => {
     setFormPlatform(plat);
     if (!editingAccount) {
+      setFormIsFullAccount(plat === 'Internet');
       const conf = getPlatformConfig(plat, customServices);
-      const defaultCount = conf.defaultProfiles || 4;
+      const defaultCount = plat === 'Internet' ? 1 : conf.defaultProfiles || 4;
       setFormTotalProfiles(defaultCount);
       setCustomProfiles(
-        Array.from({ length: defaultCount }, (_, i) => ({
+        plat === 'Internet' ? [] : Array.from({ length: defaultCount }, (_, i) => ({
           profileName: `Perfil ${i + 1}`,
           pin: `${(i + 1) * 1111}`.slice(0, 4),
         }))
@@ -208,7 +209,7 @@ export const AccountsView: React.FC<AccountsViewProps> = ({
     setSavingService(true);
     setServiceSaveError('');
     try {
-      const colors = { streaming: '#6366F1', tv_digital: '#0891B2', other: '#6B7280' };
+      const colors = { streaming: '#6366F1', tv_digital: '#0891B2', internet: '#22C55E', other: '#6B7280' };
       await onAddCustomService({
         name,
         category: newServiceCategory,
@@ -324,7 +325,7 @@ export const AccountsView: React.FC<AccountsViewProps> = ({
           <Search className="w-4 h-4 text-zinc-400 absolute left-3 top-1/2 -translate-y-1/2" />
           <input
             type="text"
-            placeholder="Buscar por correo, proveedor..."
+            placeholder="Buscar por usuario/correo, proveedor..."
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             className="w-full bg-zinc-900 border border-zinc-800 rounded-xl pl-9 pr-4 py-2 text-xs text-white placeholder-zinc-500 focus:outline-none focus:border-red-500"
@@ -432,13 +433,13 @@ export const AccountsView: React.FC<AccountsViewProps> = ({
                 {/* Account Credentials Card */}
                 <div className="bg-zinc-950/80 p-3.5 rounded-xl border border-zinc-800/80 space-y-2 text-xs">
                   <div className="flex items-center justify-between">
-                    <span className="text-zinc-500 font-medium">Correo de Acceso:</span>
+                    <span className="text-zinc-500 font-medium">{acc.platform === 'Internet' ? 'Usuario de acceso:' : 'Correo de Acceso:'}</span>
                     <div className="flex items-center gap-2">
                       <span className="text-white font-mono font-semibold">{acc.accountEmail}</span>
                       <button
                         onClick={() => copyToClipboard(acc.accountEmail, `email_${acc.id}`)}
                         className="text-zinc-400 hover:text-white"
-                        title="Copiar correo"
+                        title={acc.platform === 'Internet' ? 'Copiar usuario' : 'Copiar correo'}
                       >
                         {copiedId === `email_${acc.id}` ? (
                           <Check className="w-3.5 h-3.5 text-emerald-400" />
@@ -630,6 +631,9 @@ export const AccountsView: React.FC<AccountsViewProps> = ({
                     <optgroup label="TV digital / televisión">
                       {Array.from(new Set(['IPTV / Magis', 'DGO', 'Flow', 'Telecentro Play', 'Claro video', 'Movistar TV', 'TV Digital', ...customServices.filter((service) => service.category === 'tv_digital').map((service) => service.name)])).map((p) => <option key={p} value={p}>{p}</option>)}
                     </optgroup>
+                    <optgroup label="Internet">
+                      {customServices.filter((service) => service.category === 'internet').map((service) => <option key={service.id} value={service.name}>{service.name}</option>)}
+                    </optgroup>
                     <optgroup label="Otros servicios">
                       {Array.from(new Set(['Canva Pro', ...customServices.filter((service) => !service.category || service.category === 'other').map((service) => service.name)])).map((p) => <option key={p} value={p}>{p}</option>)}
                       <option value="__add_custom_service__">Otro · escribir nombre y agregar…</option>
@@ -639,7 +643,7 @@ export const AccountsView: React.FC<AccountsViewProps> = ({
                   <div className="mt-2 rounded-xl border border-zinc-800 bg-zinc-950/70 p-3">
                     <p className="mb-2 text-[11px] font-semibold text-zinc-400">Accesos rápidos</p>
                     <div className="flex flex-wrap gap-2">
-                      {['Netflix', 'Disney+', 'Max', 'Prime Video', 'Paramount+', 'Apple TV+', 'Spotify', 'YouTube Premium', 'Crunchyroll', 'Flow', 'DGO', 'IPTV / Magis'].map((platform) => (
+                      {['Internet', 'Netflix', 'Disney+', 'Max', 'Prime Video', 'Paramount+', 'Apple TV+', 'Spotify', 'YouTube Premium', 'Crunchyroll', 'Flow', 'DGO', 'IPTV / Magis'].map((platform) => (
                         <button
                           key={platform}
                           type="button"
@@ -693,6 +697,7 @@ export const AccountsView: React.FC<AccountsViewProps> = ({
                         >
                           <option value="streaming">Streaming</option>
                           <option value="tv_digital">TV digital</option>
+                          <option value="internet">Internet</option>
                           <option value="other">Otros</option>
                         </select>
                       </div>
@@ -726,11 +731,11 @@ export const AccountsView: React.FC<AccountsViewProps> = ({
               {/* Account Credentials */}
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-zinc-400 font-medium mb-1">Correo de Acceso *</label>
+                  <label className="block text-zinc-400 font-medium mb-1">{formPlatform === 'Internet' ? 'Usuario de acceso *' : 'Correo de Acceso *'}</label>
                   <input
-                    type="email"
+                    type={formPlatform === 'Internet' ? 'text' : 'email'}
                     required
-                    placeholder="ej. netflix.cuenta@gmail.com"
+                    placeholder={formPlatform === 'Internet' ? 'Usuario SSH del cliente' : 'ej. netflix.cuenta@gmail.com'}
                     value={formEmail}
                     onChange={(e) => setFormEmail(e.target.value)}
                     className="w-full bg-zinc-950 border border-zinc-800 rounded-xl px-3 py-2 text-white focus:outline-none focus:border-red-500 font-mono"

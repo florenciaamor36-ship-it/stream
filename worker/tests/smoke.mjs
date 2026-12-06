@@ -46,6 +46,27 @@ const createdTokens = await call('/api/tokens/generate', { method: 'POST', token
 const redeemCode = createdTokens.data.tokens?.[0]?.code;
 assert(typeof redeemCode === 'string' && redeemCode.length > 15, 'server did not issue a token');
 const issuedToken = createdTokens.data.tokens[0];
+const adminAgent = await call('/api/admin/agent-keys', { method:'POST', token:admin.token, body:{targetEmail:adminEmail,label:'Synthetic admin agent'}, expect:201 });
+const adminAgentKey=adminAgent.data.key;
+assert(adminAgent.data.agent.expiresAt===admin.user.subscriptionUntil,'admin agent key must inherit the admin subscription expiry');
+const selfKeys=await call('/api/agent/v1/agent-keys',{token:adminAgentKey});
+assert(selfKeys.data.keys.some(k=>k.id===adminAgent.data.agent.id)&&!JSON.stringify(selfKeys.data).includes(adminAgentKey),'agent key listing leaked secret or omitted own key');
+const secondaryKey=await call('/api/agent/v1/agent-keys',{method:'POST',token:adminAgentKey,body:{targetEmail:adminEmail,label:'Synthetic secondary admin agent'},expect:201});
+assert(typeof secondaryKey.data.key==='string','admin agent could not issue a key under its own admin scope');
+await call('/api/agent/v1/agent-keys/'+secondaryKey.data.agent.id,{method:'DELETE',token:adminAgentKey});
+await call('/api/agent/v1/data',{token:secondaryKey.data.key,expect:401});
+const adminTokenList=await call('/api/agent/v1/tokens',{token:adminAgentKey});
+assert(adminTokenList.data.tokens.some(t=>t.id===issuedToken.id&&!('code' in t)),'admin agent token list leaked or omitted token metadata');
+const agentGenerated=await call('/api/agent/v1/tokens/generate',{method:'POST',token:adminAgentKey,body:{count:1,days:15},expect:201});
+assert(typeof agentGenerated.data.tokens?.[0]?.code==='string','admin agent could not generate subscription token');
+const settingsRead=await call('/api/agent/v1/settings',{token:adminAgentKey});
+const settingsWrite=await call('/api/agent/v1/settings',{method:'PUT',token:adminAgentKey,body:{currency:'ARS',currencySymbol:'$',theme:'theme-dark-red'}});
+assert(settingsWrite.data.settings?.userId===admin.user.id,'agent settings write was not bound to the authenticated account');
+const expirySummary=await call('/api/agent/v1/notifications/expirations',{token:adminAgentKey});
+assert(typeof expirySummary.data.count==='number','agent expiry notification endpoint missing');
+const internetService=await call('/api/agent/v1/custom-services',{method:'POST',token:adminAgentKey,body:{name:'Internet',category:'internet',color:'#22c55e',defaultProfiles:1}});
+assert(internetService.data.name==='Internet'&&internetService.data.category==='internet','agent could not add the Internet service to its own catalog');
+
 const issuedState = (await call('/api/data', { token: admin.token })).data;
 assert(issuedState.tokens.some((t) => t.id === issuedToken.id && !t.code), 'issued token id must match history without exposing its code');
 
@@ -67,6 +88,9 @@ assert(listedAgentKeys.data.keys.some(k=>k.targetEmail===userEmail&&k.active) &&
 const issuedAudit=await call('/api/admin/agent-audit',{token:admin.token});
 assert(issuedAudit.data.events.some(e=>e.path==='KEY_CREATED'&&e.targetEmail===userEmail),'agent key creation is missing from audit');
 await call('/api/agent/v1/data',{token:admin.token,expect:401});
+await call('/api/agent/v1/tokens',{token:agentKey,expect:403});
+await call('/api/admin/agent-keys/'+adminAgent.data.agent.id,{method:'DELETE',token:admin.token});
+await call('/api/agent/v1/tokens',{token:adminAgentKey,expect:401});
 const agentCreate=await call('/api/agent/v1/accounts',{method:'POST',token:agentKey,body:{platform:'Agent Synthetic Service',accountEmail:'streaming@example.test',accountPassword:'SyntheticServicePass!',userId:'forged-user',profiles:[{id:'agent-profile',profileName:'Agent profile',status:'available'}]},expect:201});
 assert(agentCreate.data.userId===loggedIn.user.id && agentCreate.data.accountPassword==='SyntheticServicePass!', 'agent could not create/read target-owned service credential or forged userId was accepted');
 const agentData=(await call('/api/agent/v1/data',{token:agentKey})).data;

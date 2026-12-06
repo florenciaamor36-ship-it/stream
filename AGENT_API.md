@@ -1,6 +1,6 @@
 # Stream Flow Pro — API para agentes
 
-La cuenta administradora emite claves desde **Tokens y Suscripción → Acceso de agentes por API**. El cliente tiene que haberse registrado antes y tener una suscripción vigente. Cada clave pertenece a una cuenta secundaria concreta; no se autentica con ni revela la contraseña del cliente en Stream Flow Pro.
+La cuenta administradora emite claves desde **Tokens y Suscripción → Acceso de agentes por API**. El cliente tiene que haberse registrado antes y tener una suscripción vigente. Cada clave pertenece a una sola cuenta; la cuenta administradora puede emitir una clave ligada a sí misma para sus agentes. No se autentica con ni revela la contraseña de acceso del cliente en Stream Flow Pro.
 
 ## Seguridad y alcance
 
@@ -17,13 +17,17 @@ En cada solicitud incluí `Authorization: Bearer <CLAVE_API>` y `Content-Type: a
 
 ## Endpoints
 
-- `GET /api/agent/v1/data` — inventario completo de esa cuenta (incluye contraseñas de los servicios), clientes, proveedores, ventas, plantillas y ajustes.
+- `GET /api/agent/v1/data` — inventario completo de la cuenta vinculada (incluye credenciales de servicios), clientes, proveedores, ventas, plantillas, servicios personalizados, configuración y vigencia de suscripción.
+- `GET|PUT|POST /api/agent/v1/settings` — consultar o guardar configuración propia.
+- `GET /api/agent/v1/notifications/expirations` — resumen de vencimientos próximos.
+- `GET /api/agent/v1/agent-keys` — lista solo claves ligadas a la cuenta actual; nunca expone secretos. `DELETE /api/agent/v1/agent-keys/{id}` revoca una clave propia. Solo una clave de la cuenta administradora puede crear otra mediante `POST /api/agent/v1/agent-keys`, y solo para destinos autorizados por el panel.
+- Para una clave vinculada a la cuenta administradora: `GET /api/agent/v1/tokens`, `POST /api/agent/v1/tokens/generate` y `GET /api/agent/v1/tokens/audit-logs`. El código de cada token generado se muestra una sola vez; el API no devuelve luego el secreto. Estas operaciones administrativas no están disponibles con claves vinculadas a cuentas cliente.
 - `GET|POST /api/agent/v1/providers` y `GET|PUT|DELETE /api/agent/v1/providers/{id}`
 - `GET|POST /api/agent/v1/accounts` y `GET|PUT|DELETE /api/agent/v1/accounts/{id}`
 - `GET|POST /api/agent/v1/customers` y `GET|PUT|DELETE /api/agent/v1/customers/{id}`
 - `GET|POST /api/agent/v1/sales` y `GET|PUT|DELETE /api/agent/v1/sales/{id}`; `POST /api/agent/v1/sales/{id}/renew` renueva una venta según las reglas del panel.
 - `GET|POST /api/agent/v1/templates` y `GET|PUT|DELETE /api/agent/v1/templates/{id}`
-- `GET|POST /api/agent/v1/custom-services` y `GET|PUT|DELETE /api/agent/v1/custom-services/{id}`
+- `GET|POST /api/agent/v1/custom-services` y `GET|PUT|DELETE /api/agent/v1/custom-services/{id}` — el catálogo permite categorías streaming, TV digital, Internet y otros.
 
 El cuerpo de creación/edición sigue el modelo de datos de la aplicación. El backend fuerza el `userId` de la cuenta vinculada y aplica las validaciones/reservas de inventario de ventas.
 
@@ -34,4 +38,4 @@ curl 'https://stream-flow-api.tiendasshoficial.workers.dev/api/agent/v1/data' \
   -H 'Authorization: Bearer <CLAVE_API>'
 ```
 
-El endpoint administrativo de emisión/revocación usa una sesión de la administradora y no está disponible para claves de agente.
+Los endpoints de administración web de emisión/revocación siguen requiriendo sesión administradora; la API de agente solo permite gestionar claves dentro de la cuenta vinculada y aplica su rol.

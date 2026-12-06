@@ -31,7 +31,7 @@ interface SettingsViewProps {
   settings: UserSettings;
   customServices: CustomService[];
   onUpdateSettings: (newSettings: { currency?: string; currencySymbol?: string; theme?: string }) => Promise<void>;
-  onAddCustomService: (service: { name: string; color: string; defaultProfiles: number; iconName: string; category?: 'streaming' | 'tv_digital' | 'other' }) => Promise<void>;
+  onAddCustomService: (service: { name: string; color: string; defaultProfiles: number; iconName: string; category?: 'streaming' | 'tv_digital' | 'internet' | 'other' }) => Promise<void>;
   onDeleteCustomService: (id: string) => Promise<void>;
 }
 
@@ -146,7 +146,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
 }) => {
   // Service Form state
   const [serviceName, setServiceName] = useState('');
-  const [serviceCategory, setServiceCategory] = useState<'streaming' | 'tv_digital' | 'other'>('streaming');
+  const [serviceCategory, setServiceCategory] = useState<'streaming' | 'tv_digital' | 'internet' | 'other'>('streaming');
   const [serviceColor, setServiceColor] = useState('#8B5CF6');
   const [serviceProfiles, setServiceProfiles] = useState(4);
   const [serviceIcon, setServiceIcon] = useState('Tv');
@@ -267,6 +267,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                   <select value={serviceCategory} onChange={(e) => setServiceCategory(e.target.value as typeof serviceCategory)} className="w-full bg-zinc-900 border border-zinc-800 rounded-xl px-3.5 py-2 text-sm text-white">
                     <option value="streaming">Streaming / plataforma</option>
                     <option value="tv_digital">TV digital / televisión</option>
+                    <option value="internet">Internet</option>
                     <option value="other">Otros</option>
                   </select>
                 </div>
@@ -349,7 +350,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                         </div>
                         <div>
                           <p className="font-bold text-sm text-white">{cs.name}</p>
-                          <p className="text-[11px] text-zinc-400">{cs.category === 'tv_digital' ? 'TV digital' : cs.category === 'other' ? 'Otros' : 'Streaming'} · {cs.defaultProfiles} perfiles por defecto</p>
+                          <p className="text-[11px] text-zinc-400">{cs.category === 'tv_digital' ? 'TV digital' : cs.category === 'internet' ? 'Internet' : cs.category === 'other' ? 'Otros' : 'Streaming'} · {cs.defaultProfiles} perfiles por defecto</p>
                         </div>
                       </div>
 

@@ -269,7 +269,7 @@ export default function App() {
     catch (error) { notifyToast({ message: error instanceof Error ? error.message : 'No se pudo guardar la configuración.', kind: 'error' }); throw error; }
   };
 
-  const handleAddCustomService = async (service: { name: string; color: string; defaultProfiles: number; iconName: string; category?: 'streaming' | 'tv_digital' | 'other' }) => {
+  const handleAddCustomService = async (service: { name: string; color: string; defaultProfiles: number; iconName: string; category?: 'streaming' | 'tv_digital' | 'internet' | 'other' }) => {
     if (!user) return;
     try { await apiSaveCustomService({ ...service, userId: user.id }); await reloadData(); notifyToast({ message: 'Servicio personalizado agregado.', kind: 'success' }); }
     catch (error) { notifyToast({ message: error instanceof Error ? error.message : 'No se pudo guardar el servicio.', kind: 'error' }); throw error; }

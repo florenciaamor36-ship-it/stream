@@ -163,7 +163,7 @@ export interface TokenAuditLog {
 }
 
 export interface CustomService {
-  category?: 'streaming' | 'tv_digital' | 'other';
+  category?: 'streaming' | 'tv_digital' | 'internet' | 'other';
   id: string;
   userId?: string;
   name: string;
