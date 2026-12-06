@@ -530,35 +530,24 @@ export const AccountsView: React.FC<AccountsViewProps> = ({
 
                 {/* Account Details & Provider */}
                 <div className="grid grid-cols-2 gap-2 text-xs bg-zinc-900/50 p-2.5 rounded-xl border border-zinc-800/50">
-                  <div>
-                    <p className="text-zinc-500">Proveedor:</p>
-                    <p className="font-semibold text-zinc-200 truncate flex items-center gap-1 mt-0.5">
-                      <Truck className="w-3 h-3 text-indigo-400" />
-                      {acc.providerName || 'Sin especificar'}
-                    </p>
-                  </div>
-
-                  <div>
-                    <p className="text-zinc-500">Costo de Compra:</p>
-                    <p className="font-bold text-emerald-400 mt-0.5">{formatMoney(acc.cost)}</p>
-                  </div>
-
+                  {acc.platform !== 'Internet' && <>
+                    <div>
+                      <p className="text-zinc-500">Proveedor:</p>
+                      <p className="font-semibold text-zinc-200 truncate flex items-center gap-1 mt-0.5"><Truck className="w-3 h-3 text-indigo-400" />{acc.providerName || 'Sin especificar'}</p>
+                    </div>
+                    <div>
+                      <p className="text-zinc-500">Costo de Compra:</p>
+                      <p className="font-bold text-emerald-400 mt-0.5">{formatMoney(acc.cost)}</p>
+                    </div>
+                  </>}
                   <div>
                     <p className="text-zinc-500">{acc.platform === 'Internet' ? 'Vencimiento:' : 'Renovación Proveedor:'}</p>
                     <p className="font-medium text-zinc-300 mt-0.5">{formatDateSpanish(acc.renewalDate)}</p>
                   </div>
-
-                  <div>
+                  {acc.platform !== 'Internet' && <div>
                     <p className="text-zinc-500">Estado de Stock:</p>
-                    <p className="font-semibold text-white mt-0.5">
-                      {freeProfiles > 0 ? (
-                        <span className="text-emerald-400 font-bold">{freeProfiles} Libres</span>
-                      ) : (
-                        <span className="text-amber-400 font-bold">Agotada / Vendida</span>
-                      )}
-                    </p>
-                  </div>
-
+                    <p className="font-semibold text-white mt-0.5">{freeProfiles > 0 ? <span className="text-emerald-400 font-bold">{freeProfiles} Libres</span> : <span className="text-amber-400 font-bold">Agotada / Vendida</span>}</p>
+                  </div>}
                   {acc.isFullAccount && acc.isFullAccountSold && (() => {
                     const fullSale = sales.find((s) => s.accountId === acc.id);
                     return fullSale ? (
@@ -675,6 +664,7 @@ export const AccountsView: React.FC<AccountsViewProps> = ({
                       {Array.from(new Set(['IPTV / Magis', 'DGO', 'Flow', 'Telecentro Play', 'Claro video', 'Movistar TV', 'TV Digital', ...customServices.filter((service) => service.category === 'tv_digital').map((service) => service.name)])).map((p) => <option key={p} value={p}>{p}</option>)}
                     </optgroup>
                     <optgroup label="Internet">
+                      <option value="Internet">Internet</option>
                       {customServices.filter((service) => service.category === 'internet').map((service) => <option key={service.id} value={service.name}>{service.name}</option>)}
                     </optgroup>
                     <optgroup label="Otros servicios">
