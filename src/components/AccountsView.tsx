@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Account, CustomService, PlatformType, Provider, Sale } from '../types';
+import { Account, CustomService, PlatformType, Provider, Sale, InternetPaymentStatus, InternetPlanType } from '../types';
 import { notifyToast, requestConfirmation } from '../lib/feedback';
 import { PLATFORMS, getPlatformConfig, formatMoney, formatDateSpanish } from '../lib/utils';
 import {
@@ -67,6 +67,14 @@ export const AccountsView: React.FC<AccountsViewProps> = ({
     new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString().split('T')[0]
   );
   const [formNotes, setFormNotes] = useState('');
+  const [internetCustomerName, setInternetCustomerName] = useState('');
+  const [internetWhatsapp, setInternetWhatsapp] = useState('');
+  const [internetSubscriptionDays, setInternetSubscriptionDays] = useState(30);
+  const [internetAppName, setInternetAppName] = useState('');
+  const [internetServerType, setInternetServerType] = useState('');
+  const [internetPlanType, setInternetPlanType] = useState<InternetPlanType>('prepago');
+  const [internetCompany, setInternetCompany] = useState('');
+  const [internetPaymentStatus, setInternetPaymentStatus] = useState<InternetPaymentStatus>('unpaid');
   const [saveError, setSaveError] = useState('');
   const [saving, setSaving] = useState(false);
   const [showAddService, setShowAddService] = useState(false);
@@ -110,6 +118,9 @@ export const AccountsView: React.FC<AccountsViewProps> = ({
     setFormTotalProfiles(5);
     setFormRenewalDate(new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString().split('T')[0]);
     setFormNotes('');
+    setInternetCustomerName(''); setInternetWhatsapp(''); setInternetSubscriptionDays(30);
+    setInternetAppName(''); setInternetServerType(''); setInternetPlanType('prepago');
+    setInternetCompany(''); setInternetPaymentStatus('unpaid');
     setCustomProfiles(
       Array.from({ length: 5 }, (_, i) => ({
         profileName: `Perfil ${i + 1}`,
@@ -117,6 +128,13 @@ export const AccountsView: React.FC<AccountsViewProps> = ({
       }))
     );
     setModalOpen(true);
+  };
+
+  const setInternetDuration = (days: number) => {
+    const normalized = Math.min(3650, Math.max(1, Math.floor(days) || 1));
+    setInternetSubscriptionDays(normalized);
+    const end = new Date(); end.setDate(end.getDate() + normalized);
+    setFormRenewalDate(end.toISOString().split('T')[0]);
   };
 
   const handlePlatformChange = (plat: PlatformType) => {
@@ -142,15 +160,23 @@ export const AccountsView: React.FC<AccountsViewProps> = ({
     setNewServiceName('');
     setServiceSaveError('');
     setFormPlatform(acc.platform);
-    setFormEmail(acc.accountEmail);
+    setFormEmail(acc.internetDetails?.username || acc.accountEmail);
     setFormPassword(acc.accountPassword);
     setFormMasterPin(acc.masterPin || '');
     setFormProviderId(acc.providerId || '');
     setFormCost(acc.cost || 0);
     setFormIsFullAccount(acc.isFullAccount || false);
     setFormTotalProfiles(acc.totalProfiles || 5);
-    setFormRenewalDate(acc.renewalDate ? acc.renewalDate.split('T')[0] : '');
+    setFormRenewalDate((acc.internetDetails?.expiresAt || acc.renewalDate || '').split('T')[0]);
     setFormNotes(acc.notes || '');
+    setInternetCustomerName(acc.internetDetails?.customerName || '');
+    setInternetWhatsapp(acc.internetDetails?.whatsapp || '');
+    setInternetSubscriptionDays(acc.internetDetails?.subscriptionDays || 30);
+    setInternetAppName(acc.internetDetails?.appName || '');
+    setInternetServerType(acc.internetDetails?.serverType || '');
+    setInternetPlanType(acc.internetDetails?.planType || 'prepago');
+    setInternetCompany(acc.internetDetails?.company || '');
+    setInternetPaymentStatus(acc.internetDetails?.paymentStatus || 'unpaid');
     setCustomProfiles(
       acc.profiles && acc.profiles.length > 0
         ? acc.profiles.map((p) => ({ profileName: p.profileName, pin: p.pin || '' }))
@@ -270,11 +296,12 @@ export const AccountsView: React.FC<AccountsViewProps> = ({
       masterPin: formMasterPin,
       providerId: formProviderId || '',
       providerName: providerObj?.name || 'Sin proveedor asignado',
-      cost: Number(formCost) || 0,
+      cost: formPlatform === 'Internet' ? 0 : Number(formCost) || 0,
       totalProfiles: formIsFullAccount ? 1 : Number(formTotalProfiles),
       isFullAccount: formIsFullAccount,
       renewalDate: new Date(formRenewalDate).toISOString(),
       notes: formNotes,
+      ...(formPlatform === 'Internet' ? { internetDetails: { customerName: internetCustomerName.trim(), username: formEmail.trim(), expiresAt: new Date(formRenewalDate).toISOString(), whatsapp: internetWhatsapp.trim(), subscriptionDays: internetSubscriptionDays, appName: internetAppName.trim(), serverType: internetServerType.trim(), planType: internetPlanType, company: internetCompany.trim(), paymentStatus: internetPaymentStatus } } : {}),
       profiles: profilesData as any,
     };
 
@@ -289,7 +316,11 @@ export const AccountsView: React.FC<AccountsViewProps> = ({
     const matchesSearch =
       acc.accountEmail.toLowerCase().includes(q) ||
       (acc.providerName && acc.providerName.toLowerCase().includes(q)) ||
-      (acc.notes && acc.notes.toLowerCase().includes(q));
+      (acc.notes && acc.notes.toLowerCase().includes(q)) ||
+      (acc.internetDetails?.customerName && acc.internetDetails.customerName.toLowerCase().includes(q)) ||
+      (acc.internetDetails?.whatsapp && acc.internetDetails.whatsapp.toLowerCase().includes(q)) ||
+      (acc.internetDetails?.appName && acc.internetDetails.appName.toLowerCase().includes(q)) ||
+      (acc.internetDetails?.company && acc.internetDetails.company.toLowerCase().includes(q));
     return matchesPlat && matchesSearch;
   });
 
@@ -485,6 +516,18 @@ export const AccountsView: React.FC<AccountsViewProps> = ({
                   )}
                 </div>
 
+                {acc.platform === 'Internet' && acc.internetDetails && (
+                  <div className="rounded-xl border border-emerald-500/25 bg-emerald-950/20 p-3.5 text-xs space-y-2">
+                    <div className="flex items-center justify-between gap-2"><span className="font-bold text-emerald-200">Internet · {acc.internetDetails.customerName || 'Sin nombre'}</span><span className={`rounded-md px-2 py-1 text-[10px] font-bold ${{paid:'bg-emerald-500/15 text-emerald-200',owes:'bg-red-500/15 text-red-200',partial:'bg-amber-500/15 text-amber-200',unpaid:'bg-red-500/15 text-red-200'}[acc.internetDetails.paymentStatus]}`}>{({paid:'Pagó',owes:'Debe',partial:'Pago parcial',unpaid:'No pagó'} as Record<string,string>)[acc.internetDetails.paymentStatus]}</span></div>
+                    <div className="grid grid-cols-2 gap-x-3 gap-y-1 text-zinc-300">
+                      <span>WhatsApp: {acc.internetDetails.whatsapp || '—'}</span><span>App: {acc.internetDetails.appName || '—'}</span>
+                      <span>Servidor: {acc.internetDetails.serverType || '—'}</span><span>Modalidad: {acc.internetDetails.planType === 'abono' ? 'Abono' : 'Prepago'}</span>
+                      <span>Empresa: {acc.internetDetails.company || '—'}</span><span>Suscripción: {acc.internetDetails.subscriptionDays} días</span><span>Vence: {formatDateSpanish(acc.internetDetails.expiresAt || acc.renewalDate)}</span>
+                    </div>
+                    {acc.notes && <p className="border-t border-emerald-500/15 pt-2 text-zinc-400">Observaciones: {acc.notes}</p>}
+                  </div>
+                )}
+
                 {/* Account Details & Provider */}
                 <div className="grid grid-cols-2 gap-2 text-xs bg-zinc-900/50 p-2.5 rounded-xl border border-zinc-800/50">
                   <div>
@@ -501,7 +544,7 @@ export const AccountsView: React.FC<AccountsViewProps> = ({
                   </div>
 
                   <div>
-                    <p className="text-zinc-500">Renovación Proveedor:</p>
+                    <p className="text-zinc-500">{acc.platform === 'Internet' ? 'Vencimiento:' : 'Renovación Proveedor:'}</p>
                     <p className="font-medium text-zinc-300 mt-0.5">{formatDateSpanish(acc.renewalDate)}</p>
                   </div>
 
@@ -710,7 +753,7 @@ export const AccountsView: React.FC<AccountsViewProps> = ({
                   )}
                 </div>
 
-                <div>
+                {formPlatform !== 'Internet' && <div>
                   <label className="block text-zinc-400 font-medium mb-1">Proveedor (Origen) *</label>
                   <select
                     value={formProviderId}
@@ -725,7 +768,7 @@ export const AccountsView: React.FC<AccountsViewProps> = ({
                     ))}
                   </select>
                   {providers.length === 0 && <p className="text-amber-300 text-[11px] mt-1">Todavía no cargaste proveedores. Podés crear la cuenta ahora y vincular el proveedor después.</p>}
-                </div>
+                </div>}
               </div>
 
               {/* Account Credentials */}
@@ -755,9 +798,26 @@ export const AccountsView: React.FC<AccountsViewProps> = ({
                 </div>
               </div>
 
+              {formPlatform === 'Internet' && (
+                <section className="rounded-xl border border-emerald-500/30 bg-emerald-950/10 p-4 space-y-3">
+                  <h4 className="font-bold text-emerald-200">Ficha de Internet</h4>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div><label className="mb-1 block text-zinc-300">Nombre del cliente *</label><input required value={internetCustomerName} onChange={e=>setInternetCustomerName(e.target.value)} placeholder="Nombre y apellido" className="w-full rounded-xl border border-zinc-800 bg-zinc-950 px-3 py-2 text-white" /></div>
+                    <div><label className="mb-1 block text-zinc-300">WhatsApp</label><input type="tel" value={internetWhatsapp} onChange={e=>setInternetWhatsapp(e.target.value)} placeholder="Ej. 549..." className="w-full rounded-xl border border-zinc-800 bg-zinc-950 px-3 py-2 text-white" /></div>
+                    <div><label className="mb-1 block text-zinc-300">Duración de la suscripción</label><select value={[7,15,30,60,90].includes(internetSubscriptionDays) ? String(internetSubscriptionDays) : 'custom'} onChange={e=>e.target.value==='custom'?setInternetDuration(45):setInternetDuration(Number(e.target.value))} className="w-full rounded-xl border border-zinc-800 bg-zinc-950 px-3 py-2 text-white"><option value="7">1 semana (7 días)</option><option value="15">15 días</option><option value="30">30 días</option><option value="60">60 días</option><option value="90">90 días</option><option value="custom">Otra duración…</option></select></div>
+                    <div><label className="mb-1 block text-zinc-300">Días (editable)</label><input type="number" min="1" max="3650" value={internetSubscriptionDays} onChange={e=>setInternetDuration(Number(e.target.value))} className="w-full rounded-xl border border-zinc-800 bg-zinc-950 px-3 py-2 text-white" /></div>
+                    <div><label className="mb-1 block text-zinc-300">App que usa</label><input value={internetAppName} onChange={e=>setInternetAppName(e.target.value)} placeholder="Tienda SSH, HTTP Custom…" className="w-full rounded-xl border border-zinc-800 bg-zinc-950 px-3 py-2 text-white" /></div>
+                    <div><label className="mb-1 block text-zinc-300">Tipo de servidor</label><input value={internetServerType} onChange={e=>setInternetServerType(e.target.value)} placeholder="SSH, SSL, Payload…" className="w-full rounded-xl border border-zinc-800 bg-zinc-950 px-3 py-2 text-white" /></div>
+                    <div><label className="mb-1 block text-zinc-300">Modalidad</label><select value={internetPlanType} onChange={e=>setInternetPlanType(e.target.value as InternetPlanType)} className="w-full rounded-xl border border-zinc-800 bg-zinc-950 px-3 py-2 text-white"><option value="prepago">Prepago</option><option value="abono">Abono</option></select></div>
+                    <div><label className="mb-1 block text-zinc-300">Empresa</label><input list="internet-company-options" value={internetCompany} onChange={e=>setInternetCompany(e.target.value)} placeholder="Claro, Personal, Movistar, Tuenti…" className="w-full rounded-xl border border-zinc-800 bg-zinc-950 px-3 py-2 text-white" /><datalist id="internet-company-options"><option value="Claro"/><option value="Personal"/><option value="Movistar"/><option value="Tuenti"/><option value="Otra"/></datalist></div>
+                    <div><label className="mb-1 block text-zinc-300">Estado del pago</label><select value={internetPaymentStatus} onChange={e=>setInternetPaymentStatus(e.target.value as InternetPaymentStatus)} className="w-full rounded-xl border border-zinc-800 bg-zinc-950 px-3 py-2 text-white"><option value="paid">Pagó</option><option value="owes">Debe</option><option value="partial">Pagó la mitad / parcial</option><option value="unpaid">No pagó</option></select></div>
+                  </div>
+                </section>
+              )}
+
               {/* Master PIN & Cost */}
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                <div>
+                {formPlatform !== 'Internet' && <div>
                   <label className="block text-zinc-400 font-medium mb-1">PIN Maestro / Hogar</label>
                   <input
                     type="text"
@@ -766,9 +826,9 @@ export const AccountsView: React.FC<AccountsViewProps> = ({
                     onChange={(e) => setFormMasterPin(e.target.value)}
                     className="w-full bg-zinc-950 border border-zinc-800 rounded-xl px-3 py-2 text-white focus:outline-none focus:border-red-500 font-mono"
                   />
-                </div>
+                </div>}
 
-                <div>
+                {formPlatform !== 'Internet' && <div>
                   <label className="block text-zinc-400 font-medium mb-1">Costo de Compra ($ USD) *</label>
                   <input
                     type="number"
@@ -778,10 +838,10 @@ export const AccountsView: React.FC<AccountsViewProps> = ({
                     onChange={(e) => setFormCost(parseFloat(e.target.value) || 0)}
                     className="w-full bg-zinc-950 border border-zinc-800 rounded-xl px-3 py-2 text-emerald-400 font-bold focus:outline-none focus:border-red-500"
                   />
-                </div>
+                </div>}
 
                 <div>
-                  <label className="block text-zinc-400 font-medium mb-1">Fecha Renovación Proveedor</label>
+                  <label className="block text-zinc-400 font-medium mb-1">{formPlatform === 'Internet' ? 'Fecha de vencimiento *' : 'Fecha Renovación Proveedor'}</label>
                   <input
                     type="date"
                     required
@@ -793,7 +853,7 @@ export const AccountsView: React.FC<AccountsViewProps> = ({
               </div>
 
               {/* Choose account or standalone screens explicitly */}
-              <fieldset className="space-y-2 rounded-xl border border-zinc-800 bg-zinc-950/80 p-3">
+              {formPlatform !== 'Internet' && <fieldset className="space-y-2 rounded-xl border border-zinc-800 bg-zinc-950/80 p-3">
                 <legend className="px-1 font-bold text-white">¿Qué querés cargar?</legend>
                 <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
                   <button
@@ -815,10 +875,10 @@ export const AccountsView: React.FC<AccountsViewProps> = ({
                     <span className="mt-1 block text-[11px] text-zinc-400">Elegí cuántas pantallas disponibles querés cargar.</span>
                   </button>
                 </div>
-              </fieldset>
+              </fieldset>}
 
               {/* Profiles & PIN Configuration */}
-              {!formIsFullAccount && (
+              {formPlatform !== 'Internet' && !formIsFullAccount && (
                 <div className="space-y-3 bg-zinc-950/50 p-3.5 rounded-xl border border-zinc-800">
                   <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
                     <label className="font-bold text-zinc-200">Pantallas para esta cuenta</label>

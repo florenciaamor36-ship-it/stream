@@ -66,6 +66,11 @@ const agentExpirySummary=await call('/api/agent/v1/notifications/expirations',{t
 assert(typeof agentExpirySummary.data.count==='number','agent expiry notification endpoint missing');
 const internetService=await call('/api/agent/v1/custom-services',{method:'POST',token:adminAgentKey,body:{name:'Internet',category:'internet',color:'#22c55e',defaultProfiles:1},expect:201});
 assert(internetService.data.name==='Internet'&&internetService.data.category==='internet','agent could not add the Internet service to its own catalog');
+const internetAccount=await call('/api/agent/v1/accounts',{method:'POST',token:adminAgentKey,body:{platform:'Internet',accountEmail:'synthetic-ssh-user',accountPassword:'SyntheticSSHPass!',renewalDate:'2027-01-05T00:00:00.000Z',isFullAccount:true,totalProfiles:1,cost:0,notes:'Synthetic only',internetDetails:{customerName:'Synthetic Internet Customer',username:'synthetic-ssh-user',whatsapp:'5490000000000',expiresAt:'2027-01-05T00:00:00.000Z',subscriptionDays:30,appName:'HTTP Custom',serverType:'SSH',planType:'prepago',company:'Personal',paymentStatus:'partial'}}},expect:201);
+assert(internetAccount.data.internetDetails?.customerName==='Synthetic Internet Customer'&&internetAccount.data.internetDetails?.paymentStatus==='partial','Internet record did not preserve its customer/payment fields');
+const internetRoundTrip=(await call('/api/agent/v1/data',{token:adminAgentKey})).data.accounts.find(a=>a.id===internetAccount.data.id);
+assert(internetRoundTrip?.internetDetails?.username==='synthetic-ssh-user'&&internetRoundTrip?.internetDetails?.appName==='HTTP Custom'&&internetRoundTrip?.internetDetails?.expiresAt==='2027-01-05T00:00:00.000Z','Internet API round trip omitted SSH subscription fields');
+await call('/api/agent/v1/accounts/'+internetAccount.data.id,{method:'DELETE',token:adminAgentKey});
 
 const issuedState = (await call('/api/data', { token: admin.token })).data;
 assert(issuedState.tokens.some((t) => t.id === issuedToken.id && !t.code), 'issued token id must match history without exposing its code');

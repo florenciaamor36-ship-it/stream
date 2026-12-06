@@ -31,6 +31,8 @@ En cada solicitud incluí `Authorization: Bearer <CLAVE_API>` y `Content-Type: a
 
 El cuerpo de creación/edición sigue el modelo de datos de la aplicación. El backend fuerza el `userId` de la cuenta vinculada y aplica las validaciones/reservas de inventario de ventas.
 
+Para `platform: "Internet"`, `accounts` conserva los campos `accountEmail` (el username), `accountPassword`, `renewalDate` y `notes`, y además admite `internetDetails`: `customerName`, `username`, `whatsapp`, `expiresAt`, `subscriptionDays`, `appName`, `serverType`, `planType` (`prepago`/`abono`), `company` y `paymentStatus` (`paid`/`owes`/`partial`/`unpaid`). El Worker guarda estos campos dentro del registro de la cuenta, aislados por usuario.
+
 ## Ejemplo de lectura
 
 ```sh

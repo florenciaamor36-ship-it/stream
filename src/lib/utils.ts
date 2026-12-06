@@ -1,6 +1,7 @@
 import { CustomService, PlatformConfig, PlatformType, Sale, SaleStatus } from '../types';
 
 export const PLATFORMS: Record<string, PlatformConfig> = {
+  Internet: { name: 'Internet' as PlatformType, color: '#22C55E', badgeBg: 'bg-emerald-500/10 border-emerald-500/30 text-emerald-300', textColor: 'text-emerald-300', iconName: 'Globe', defaultProfiles: 1 },
   Netflix: {
     name: 'Netflix' as PlatformType,
     color: '#E50914',

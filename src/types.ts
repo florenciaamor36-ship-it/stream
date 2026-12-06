@@ -1,4 +1,5 @@
 export type PlatformType =
+  | 'Internet'
   | 'Netflix'
   | 'Pluto TV'
   | 'Claro video'
@@ -62,6 +63,22 @@ export interface Profile {
   currentSaleId?: string;
 }
 
+export type InternetPaymentStatus = 'paid' | 'owes' | 'partial' | 'unpaid';
+export type InternetPlanType = 'prepago' | 'abono';
+
+export interface InternetAccountDetails {
+  customerName: string;
+  username: string;
+  expiresAt: string;
+  whatsapp: string;
+  subscriptionDays: number;
+  appName: string;
+  serverType: string;
+  planType: InternetPlanType;
+  company: string;
+  paymentStatus: InternetPaymentStatus;
+}
+
 export interface Account {
   id: string;
   userId: string;
@@ -80,6 +97,7 @@ export interface Account {
   purchaseDate: string;
   renewalDate: string; // Renewal date with provider
   notes?: string;
+  internetDetails?: InternetAccountDetails;
   createdAt: string;
 }
 
