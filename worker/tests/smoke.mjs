@@ -64,7 +64,7 @@ const settingsWrite=await call('/api/agent/v1/settings',{method:'PUT',token:admi
 assert(settingsWrite.data.settings?.userId===admin.user.id,'agent settings write was not bound to the authenticated account');
 const agentExpirySummary=await call('/api/agent/v1/notifications/expirations',{token:adminAgentKey});
 assert(typeof agentExpirySummary.data.count==='number','agent expiry notification endpoint missing');
-const internetService=await call('/api/agent/v1/custom-services',{method:'POST',token:adminAgentKey,body:{name:'Internet',category:'internet',color:'#22c55e',defaultProfiles:1}});
+const internetService=await call('/api/agent/v1/custom-services',{method:'POST',token:adminAgentKey,body:{name:'Internet',category:'internet',color:'#22c55e',defaultProfiles:1},expect:201});
 assert(internetService.data.name==='Internet'&&internetService.data.category==='internet','agent could not add the Internet service to its own catalog');
 
 const issuedState = (await call('/api/data', { token: admin.token })).data;
